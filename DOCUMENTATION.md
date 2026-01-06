@@ -4,51 +4,7 @@
 
 ### Entity-Relationship Diagram
 
-```mermaid
-erDiagram
-    WORKSPACES ||--|{ TEAMS : contains
-    WORKSPACES ||--|{ USERS : has
-    WORKSPACES ||--|{ PROJECTS : contains
-    WORKSPACES ||--|{ TAGS : defines
-    WORKSPACES ||--|{ CUSTOM_FIELD_DEFINITIONS : defines
-    TEAMS ||--|{ PROJECTS : owns
-    TEAMS ||--|{ TEAM_MEMBERSHIPS : has
-    USERS ||--|{ TEAM_MEMBERSHIPS : belongs_to
-    USERS ||--|{ TASKS : assigned_to
-    PROJECTS ||--|{ SECTIONS : contains
-    PROJECTS ||--|{ TASKS : contains
-    PROJECTS ||--|{ PROJECT_CUSTOM_FIELDS : uses
-    SECTIONS ||--|{ TASKS : contains
-    TASKS ||--|{ SUBTASKS : parent_of
-    TASKS ||--|{ STORIES : has
-    TASKS ||--|{ TASK_TAGS : tagged_with
-    TASKS ||--|{ CUSTOM_FIELD_VALUES : has
-    TAGS ||--|{ TASK_TAGS : applied_to
-    CUSTOM_FIELD_DEFINITIONS ||--|{ CUSTOM_FIELD_OPTIONS : has
-    CUSTOM_FIELD_DEFINITIONS ||--|{ PROJECT_CUSTOM_FIELDS : linked_to
-    CUSTOM_FIELD_DEFINITIONS ||--|{ CUSTOM_FIELD_VALUES : defined_by
-
-    WORKSPACES {
-        string workspace_id PK
-        string name
-        string domain
-    }
-    TEAMS {
-        string team_id PK
-        string name
-    }
-    PROJECTS {
-        string project_id PK
-        string name
-        string status
-    }
-    TASKS {
-        string task_id PK
-        string name
-        date due_date
-        boolean completed
-    }
-```
+![Entity Relationship Diagram](asana_er_diagram.png)
 
 ### Design Decisions
 1.  **UUIDs for Primary Keys**: We use UUIDv4 strings for all ID columns (e.g., `task_id`, `user_id`). This mirrors Asana's GID format and allows for collision-free distributed ID generation.
@@ -151,3 +107,45 @@ To ensure realistic text generation without incurring massive API costs during d
 #### Comment Generation
 **Prompt Strategy**: Random selection from common collaboration phrases.
 - *Examples*: "LGTM!", "Can you check this?", "Blocked on dependency.", "Moving to review."
+
+### Sample Output
+
+To visualize the generated data, here is a mockup of what the "Engineering - Platform" project would look like in the Asana interface, based on the seed data we generate:
+
+![Asana Board Mockup](asana_board_mockup.png)
+
+### Project Outputs
+
+#### Execution Logs
+When running the generator (`python -m src.main --users 5000`), the script provides real-time feedback on the generation process:
+
+```text
+2026-01-06 13:10:15,951 - INFO - Initializing database at output/asana_simulation.sqlite...
+2026-01-06 13:10:15,991 - INFO - Generating Organization...
+2026-01-06 13:10:15,992 - INFO - Organization ID: d9944097-8067-4f88-9d0b-a5f61ebc805c
+2026-01-06 13:10:15,992 - INFO - Generating Teams...
+2026-01-06 13:10:15,993 - INFO - Generated 332 teams.
+2026-01-06 13:10:15,993 - INFO - Generating 5000 Users...
+2026-01-06 13:10:15,995 - INFO - Generated 5000 users.
+...
+2026-01-06 13:10:16,068 - INFO - Task generation complete.
+2026-01-06 13:10:16,076 - INFO - Done!
+```
+
+#### Data Samples
+Below are samples queried directly from the generated SQLite database, demonstrating the realism of the content.
+
+**Users Table**
+| Name | Email | Role |
+| :--- | :--- | :--- |
+| Rhonda Donovan | rhonda.donovan@thompson.info | member |
+| Kevin Jimenez | kevin.jimenez@hunt-cruz.com | member |
+| William Torres | william.torres@miller.com | member |
+
+**Engineering Tasks**
+| Name | Due Date | Completed |
+| :--- | :--- | :--- |
+| API - Fix caching | 2025-10-01 | True |
+| API - Update unit tests | 2025-11-25 | False |
+| API - Implement latency issue | 2026-01-30 | True |
+
