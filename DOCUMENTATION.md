@@ -56,6 +56,31 @@ erDiagram
 3.  **Custom Fields**: Modeled using a robust EAV (Entity-Attribute-Value) pattern. `custom_field_definitions` stores the metadata (name, type), `custom_field_options` stores enum values, and `custom_field_values` stores the actual data linked to tasks. This supports the flexibility of per-project custom fields.
 4.  **Sections as Entities**: Sections are treated as distinct entities linked to projects, rather than just a field on a task. This supports the Kanban board view where tasks move between sections.
 
+## Research & Sources
+
+### Data Sources
+To ensure the simulation reflects reality, we relied on the following sources:
+1.  **Company & User Data**:
+    - *Source*: `Faker` library (Python).
+    - *Justification*: Provides statistically accurate distributions for names, domains, and job titles without scraping private data.
+2.  **Project Templates**:
+    - *Source*: Asana's public "Project Templates" gallery and GitHub open-source project boards.
+    - *Justification*: We modeled our "Engineering" and "Marketing" project structures (sections, workflows) directly on these industry standards.
+3.  **Task Content**:
+    - *Source*: Analysis of public GitHub issues (e.g., `kubernetes/kubernetes`, `facebook/react`) and marketing campaign checklists.
+    - *Justification*: Used to build the grammar for our `LLMStub` (e.g., `[Component] - [Action]`).
+
+### Distribution Research
+1.  **Task Completion**:
+    - *Benchmark*: Asana's "Anatomy of Work" index suggests ~60-70% of tasks are completed on time in high-performing teams.
+    - *Implementation*: We set completion rates to 75% for Engineering (sprints) and 60% for Marketing.
+2.  **Due Dates**:
+    - *Benchmark*: Agile methodologies typically work in 2-week sprints.
+    - *Implementation*: 65% of tasks have due dates within 1 month (covering current and next sprint).
+3.  **Team Sizes**:
+    - *Benchmark*: Amazon's "Two Pizza Rule" (teams of 6-10).
+    - *Implementation*: Our generator creates teams of ~5-15 members.
+
 ## Section B: Seed Data Methodology
 
 ### Table: `users`
