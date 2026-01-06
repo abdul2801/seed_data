@@ -1,0 +1,15 @@
+Engineering Task Name: "{Component} - {Action} {Detail}"
+Marketing Task Name: "{Campaign} - {Deliverable}"
+
+Task Description Templates:
+1. "" (Empty)
+2. "Please work on {task_name}."
+3. "## Context\nWe need to address {task_name} to improve stability.\n\n## Acceptance Criteria\n- [ ] Code reviewed\n- [ ] Tests passed"
+4. "As discussed in the standup, {task_name} is a priority.\n\nSee attached docs for details."
+
+Comment Templates:
+- "LGTM!"
+- "Can you check this?"
+- "Blocked on dependency."
+- "Done."
+- "Moving to review."
