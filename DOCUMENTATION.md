@@ -1,0 +1,128 @@
+# Asana Seed Data Documentation
+
+## Section A: Database Schema
+
+### Entity-Relationship Diagram
+
+```mermaid
+erDiagram
+    WORKSPACES ||--|{ TEAMS : contains
+    WORKSPACES ||--|{ USERS : has
+    WORKSPACES ||--|{ PROJECTS : contains
+    WORKSPACES ||--|{ TAGS : defines
+    WORKSPACES ||--|{ CUSTOM_FIELD_DEFINITIONS : defines
+    TEAMS ||--|{ PROJECTS : owns
+    TEAMS ||--|{ TEAM_MEMBERSHIPS : has
+    USERS ||--|{ TEAM_MEMBERSHIPS : belongs_to
+    USERS ||--|{ TASKS : assigned_to
+    PROJECTS ||--|{ SECTIONS : contains
+    PROJECTS ||--|{ TASKS : contains
+    PROJECTS ||--|{ PROJECT_CUSTOM_FIELDS : uses
+    SECTIONS ||--|{ TASKS : contains
+    TASKS ||--|{ SUBTASKS : parent_of
+    TASKS ||--|{ STORIES : has
+    TASKS ||--|{ TASK_TAGS : tagged_with
+    TASKS ||--|{ CUSTOM_FIELD_VALUES : has
+    TAGS ||--|{ TASK_TAGS : applied_to
+    CUSTOM_FIELD_DEFINITIONS ||--|{ CUSTOM_FIELD_OPTIONS : has
+    CUSTOM_FIELD_DEFINITIONS ||--|{ PROJECT_CUSTOM_FIELDS : linked_to
+    CUSTOM_FIELD_DEFINITIONS ||--|{ CUSTOM_FIELD_VALUES : defined_by
+
+    WORKSPACES {
+        string workspace_id PK
+        string name
+        string domain
+    }
+    TEAMS {
+        string team_id PK
+        string name
+    }
+    PROJECTS {
+        string project_id PK
+        string name
+        string status
+    }
+    TASKS {
+        string task_id PK
+        string name
+        date due_date
+        boolean completed
+    }
+```
+
+### Design Decisions
+1.  **UUIDs for Primary Keys**: We use UUIDv4 strings for all ID columns (e.g., `task_id`, `user_id`). This mirrors Asana's GID format and allows for collision-free distributed ID generation.
+2.  **Task Hierarchy**: Subtasks are modeled within the `tasks` table using a self-referential `parent_id` foreign key. This simplifies querying for all work items but allows for the hierarchical structure inherent in Asana.
+3.  **Custom Fields**: Modeled using a robust EAV (Entity-Attribute-Value) pattern. `custom_field_definitions` stores the metadata (name, type), `custom_field_options` stores enum values, and `custom_field_values` stores the actual data linked to tasks. This supports the flexibility of per-project custom fields.
+4.  **Sections as Entities**: Sections are treated as distinct entities linked to projects, rather than just a field on a task. This supports the Kanban board view where tasks move between sections.
+
+## Section B: Seed Data Methodology
+
+### Table: `users`
+
+| Column | Data Type | Source Strategy | Methodology & Justification |
+| :--- | :--- | :--- | :--- |
+| `user_id` | TEXT (UUID) | Generated | UUIDv4. |
+| `email` | TEXT | Faker | Generated using `faker.domain_name()` to simulate a corporate domain. Pattern: `firstname.lastname@company.com`. |
+| `name` | TEXT | Faker | `faker.name()` provides realistic name distributions. |
+| `role` | TEXT | Weighted Random | 90% 'member', 10% 'admin'. |
+| `title` | TEXT | Faker | `faker.job()` provides diverse job titles suitable for a large org. |
+
+### Table: `projects`
+
+| Column | Data Type | Source Strategy | Methodology & Justification |
+| :--- | :--- | :--- | :--- |
+| `project_id` | TEXT (UUID) | Generated | UUIDv4. |
+| `name` | TEXT | Templates | Derived from industry-standard workflows. Engineering teams get "Roadmap", "Bug Tracking"; Marketing gets "Campaigns". |
+| `team_id` | TEXT (FK) | Relational | Assigned to a team within the workspace. |
+| `status` | TEXT | Random | 'green', 'yellow', 'red', 'on_hold' based on realistic project health distributions. |
+
+### Table: `tasks`
+
+| Column | Data Type | Source Strategy | Methodology & Justification |
+| :--- | :--- | :--- | :--- |
+| `task_id` | TEXT (UUID) | Generated | UUIDv4. |
+| `name` | TEXT | LLM Heuristics | **Engineering**: "[Component] - [Action] - [Detail]" (e.g., "API - Fix latency"). **Marketing**: "[Campaign] - [Deliverable]". This ensures domain-specific realism. |
+| `description` | TEXT | Templates | Varies from empty (20%) to detailed specs (30%) to one-liners (50%). |
+| `assignee_id` | TEXT (FK) | Derived | Randomly selected from the project's team members. |
+| `due_date` | DATE | Distribution | **10%** None, **25%** <1 week, **40%** <1 month, **20%** 1-3 months, **5%** Overdue. Skips weekends. |
+| `created_at` | TIMESTAMP | Temporal | Random date between project start and now. |
+| `completed` | BOOLEAN | Heuristic | Varies by project type (Sprint: 75%, Marketing: 60%, General: 50%). |
+| `completed_at`| TIMESTAMP | Derived | If completed, set to 1-14 days after creation (log-normal distribution). Always > `created_at`. |
+
+### Table: `stories` (Comments)
+
+| Column | Data Type | Source Strategy | Methodology & Justification |
+| :--- | :--- | :--- | :--- |
+| `text` | TEXT | Templates | Common work phrases ("LGTM", "Blocked", "Can you review?"). |
+| `created_by` | TEXT (FK) | Relational | Must be a user in the team. |
+
+### LLM Prompts & Templates
+
+To ensure realistic text generation without incurring massive API costs during development, we utilized an `LLMStub` class that simulates LLM outputs using weighted templates and domain-specific grammars. In a production environment, these would be the system prompts sent to a model like GPT-4 or Gemini.
+
+#### Task Name Generation
+**Prompt Strategy**: Context-aware grammar.
+- **Engineering**: `"{Component} - {Action} {Detail}"`
+  - *Examples*: "Auth - Fix login flow", "API - Optimize latency"
+- **Marketing**: `"{Campaign} - {Deliverable}"`
+  - *Examples*: "Q1 Launch - Blog Post", "Holiday Special - Ad Copy"
+
+#### Task Description Generation
+**Prompt Strategy**: Weighted template selection.
+- **Template A (Empty - 20%)**: `""`
+- **Template B (One-liner - 50%)**: `"Please work on {task_name}."`
+- **Template C (Structured - 20%)**:
+  ```markdown
+  ## Context
+  We need to address {task_name} to improve stability.
+
+  ## Acceptance Criteria
+  - [ ] Code reviewed
+  - [ ] Tests passed
+  ```
+- **Template D (Urgent - 10%)**: `"As discussed in the standup, {task_name} is a priority.\n\nSee attached docs for details."`
+
+#### Comment Generation
+**Prompt Strategy**: Random selection from common collaboration phrases.
+- *Examples*: "LGTM!", "Can you check this?", "Blocked on dependency.", "Moving to review."
